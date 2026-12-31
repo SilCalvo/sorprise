@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para ti ✨</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #1c1124;
+      overflow-x: hidden;
+      overflow-y: auto;
+      position: relative;
+      color: #2b2430;
+    }
+
+    /* Contenedor fijo del fondo */
+    #bg-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: linear-gradient(135deg, #1c1124, #3d1d3d);
+    }
+
+    #bg-layers {
+      position: absolute;
+      inset: 0;
+      transition: filter 0.8s ease, transform 0.8s ease;
+    }
+
+    /* Antes de medianoche el fondo se ve difuminado */
+    body.antes #bg-layers {
+      filter: blur(8px) brightness(0.82);
+      transform: scale(1.06);
+    }
+
+    /* Una capa por cada foto, cada una con su propia cuadrícula adaptable */
+    .layer {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 1.4s ease-in-out;
+    }
+
+    .layer.activa {
+      opacity: 1;
+    }
+
+    .tile {
+      min-width: 0;
+      min-height: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 10, 22, 0.22);
+      z-index: 1;
+    }
+
+    #confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Rectángulo blanco compacto con puntas redondeadas */
+    .card {
+      position: relative;
+      z-index: 2;
+      width: min(88vw, 330px);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: 26px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.26);
+      animation: aparecer 0.8s ease;
+    }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #a64d79;
+      background: #f9eaf1;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      line-height: 1.25;
+      margin-bottom: 10px;
+      color: #261b2c;
+    }
+
+    p {
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: #4f4356;
+      margin-bottom: 10px;
+    }
+
+    .countdown {
+      font-size: 1.9rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.05em;
+      color: #a64d79;
+      margin: 12px 0 6px;
+    }
+
+    .mini-label {
+      font-size: 0.82rem;
+      color: #776980;
+      margin-bottom: 0;
+    }
+
+    .vale {
+      margin: 14px 0 16px;
+      padding: 11px 13px;
+      border: 2px dashed #d89cb9;
+      border-radius: 16px;
+      background: rgba(253, 246, 250, 0.95);
+      color: #5c2842;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .btn {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 999px;
+      background: #a64d79;
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="bg-wrap">
+    <div id="bg-layers"></div>
+  </div>
+  <div class="overlay"></div>
+  <canvas id="confetti"></canvas>
+
+  <main class="card">
+    <!-- 1. ANTES DE MEDIANOCHE -->
+    <section id="vista-antes" class="hidden">
+      <div class="badge">Espera un poco</div>
+      <h1>Todavía no puedes ✨</h1>
+      <p>Vuelve cuando el contador llegue a cero (o déjalo abierto y verás lo que pasa).</p>
+      <div class="countdown" id="cd-medianoche">--:--:--</div>
+      <p class="mini-label">Tiempo para medianoche</p>
+    </section>
+
+    <!-- 2. DESPUÉS DE MEDIANOCHE -->
+    <section id="vista-despues" class="hidden">
+      <div class="badge">Bienvenido 2027 🥂</div>
+      <h1>Feliz año nuevo, mi vida</h1>
+      <p>Te amo con todo mi corazón, para toda la vida.</p>
+      <!-- Si no quieres el vale, borra este bloque .vale -->
+      <div class="vale">
+        🎟️ Vale por: plan donde tú elijas, cero quejas, invito yo.
+      </div>
+      <button class="btn" id="btn-confeti">Más confeti 🎉</button>
+    </section>
+  </main>
+
+  <script>
+    // ============== PERSONALIZA AQUÍ ==============
+    // Medianoche en España peninsular (CET = +01:00)
+    const HORA_MEDIANOCHE = new Date("2027-01-01T00:00:00+01:00").getTime();
+
+    // Nombres exactos de tus fotos (respetando mayúsculas/minúsculas)
+    const FOTOS = ["foto1.jpg", "foto2.jpg", "foto3.jpg"];
+    // ==============================================
+
+    const bgLayers = document.getElementById("bg-layers");
+
+    // Calcula el número ideal de columnas y filas según la foto y la pantalla
+    function calcularCuadricula(ratioFoto) {
+      const ancho = window.innerWidth;
+      const alto = window.innerHeight;
+      const esVerticalPantalla = alto > ancho;
+
+      let mejor = { cols: 2, rows: 2, score: Infinity };
+
+      for (let cols = 1; cols <= 4; cols++) {
+        for (let rows = 1; rows <= 4; rows++) {
+          const total = cols * rows;
+          if (total < 2) continue; // siempre repetir la foto al menos 2 veces
+
+          const ratioCelda = (ancho / cols) / (alto / rows);
+          const desajuste = Math.max(ratioCelda / ratioFoto, ratioFoto / ratioCelda);
+
+          // Priorizar entre 2 y 8 repeticiones para que no queden miniaturas diminutas
+          const penalizacionTotal = total > 8 ? (total - 8) * 0.15 : total * 0.01;
+          // En móvil vertical, evitar si se puede 1x2 para fotos cuadradas/verticales
+          const penalizacionDos = (total === 2 && esVerticalPantalla && ratioFoto < 1.2) ? 0.12 : 0;
+
+          const score = desajuste + penalizacionTotal + penalizacionDos;
+          if (score < mejor.score) {
+            mejor = { cols, rows, score };
+          }
+        }
+      }
+
+      return mejor;
+    }
+
+    function construirCuadricula(meta) {
+      if (meta.ratio === null) return;
+
+      const { cols, rows } = calcularCuadricula(meta.ratio);
+      meta.layer.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      meta.layer.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+      meta.layer.innerHTML = "";
+
+      const total = cols * rows;
+      for (let i = 0; i < total; i++) {
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.style.backgroundImage = `url("${meta.archivo}")`;
+        meta.layer.appendChild(tile);
+      }
+    }
+
+    // Crear una capa por cada foto y detectar su orientación al cargarse
+    const capas = FOTOS.map((archivo, i) => {
+      const layer = document.createElement("div");
+      layer.className = "layer" + (i === 0 ? " activa" : "");
+      bgLayers.appendChild(layer);
+
+      const meta = { archivo, layer, ratio: null };
+      const img = new Image();
+      img.onload = () => {
+        meta.ratio = (img.naturalWidth > 0 && img.naturalHeight > 0)
+          ? img.naturalWidth / img.naturalHeight
+          : 1;
+        construirCuadricula(meta);
+      };
+      img.onerror = () => {
+        meta.ratio = null;
+      };
+      img.src = archivo;
+
+      return meta;
+    });
+
+    // Reajustar cuadrículas si cambia el tamaño de ventana o se gira el móvil
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        capas.forEach(construirCuadricula);
+      }, 150);
+    });
+
+    // Cambio automático entre fotos
+    let slideActual = 0;
+    if (capas.length > 1) {
+      setInterval(() => {
+        capas[slideActual].layer.classList.remove("activa");
+        slideActual = (slideActual + 1) % capas.length;
+        capas[slideActual].layer.classList.add("activa");
+      }, 4500);
+    }
+
+    // Modo prueba opcional: añade ?modo=antes o ?modo=despues al final de la URL
+    const modoPrueba = new URLSearchParams(window.location.search).get("modo");
+
+    const vistaAntes = document.getElementById("vista-antes");
+    const vistaDespues = document.getElementById("vista-despues");
+    const cdMedianoche = document.getElementById("cd-medianoche");
+
+    let estadoActual = null;
+
+    function formatearCuenta(ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(total / 3600)).padStart(2, "0");
+      const m = String(Math.floor((total % 3600) / 60)).padStart(2, "0");
+      const s = String(total % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    function mostrarEstado(nuevoEstado) {
+      if (nuevoEstado === estadoActual) return;
+      estadoActual = nuevoEstado;
+
+      vistaAntes.classList.toggle("hidden", nuevoEstado !== "antes");
+      vistaDespues.classList.toggle("hidden", nuevoEstado !== "despues");
+      document.body.classList.toggle("antes", nuevoEstado === "antes");
+
+      if (nuevoEstado === "despues") {
+        lanzarConfeti();
+      }
+    }
+
+    function actualizar() {
+      const ahora = Date.now();
+
+      if (modoPrueba === "antes" || modoPrueba === "despues") {
+        mostrarEstado(modoPrueba);
+      } else if (ahora < HORA_MEDIANOCHE) {
+        mostrarEstado("antes");
+      } else {
+        mostrarEstado("despues");
+      }
+
+      cdMedianoche.textContent = formatearCuenta(HORA_MEDIANOCHE - ahora);
+    }
+
+    // Confeti sin librerías externas
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+    let particulas = [];
+    let animando = false;
+
+    function ajustarCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", ajustarCanvas);
+    ajustarCanvas();
+
+    function lanzarConfeti() {
+      const colores = ["#f7cad0", "#ff8fab", "#ffd166", "#cdb4db", "#ffffff", "#a64d79"];
+      for (let i = 0; i < 110; i++) {
+        particulas.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 140,
+          w: 6 + Math.random() * 6,
+          h: 6 + Math.random() * 10,
+          vx: (Math.random() - 0.5) * 3.5,
+          vy: 2.5 + Math.random() * 4.5,
+          rot: Math.random() * 360,
+          vrot: (Math.random() - 0.5) * 8,
+          color: colores[Math.floor(Math.random() * colores.length)]
+        });
+      }
+      if (!animando) {
+        animando = true;
+        requestAnimationFrame(animarConfeti);
+      }
+    }
+
+    function animarConfeti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particulas = particulas.filter(p => p.y < canvas.height + 20);
+      for (const p of particulas) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (particulas.length > 0) {
+        requestAnimationFrame(animarConfeti);
+      } else {
+        animando = false;
+      }
+    }
+
+    document.getElementById("btn-confeti").addEventListener("click", lanzarConfeti);
+
+    // Arrancar
+    actualizar();
+    setInterval(actualizar, 1000);
+  </script>
+</body>
+</html>
