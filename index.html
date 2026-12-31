@@ -200,10 +200,10 @@
     <section id="vista-despues" class="hidden">
       <div class="badge">Bienvenido 2027 🥂</div>
       <h1>Feliz año nuevo, mi vida</h1>
-      <p>Te amo con todo mi corazón, para toda la vida.</p>
+      <p>Qué suerte empezar un año más a tu lado. Gracias por hacer cada día más bonito y por ser mi persona favorita. Ojalá 2027 nos traiga mil planes juntos.</p>
       <!-- Si no quieres el vale, borra este bloque .vale -->
       <div class="vale">
-        🎟️ Vale por: plan donde tú elijas, cero quejas, invito yo.
+        🎟️ Vale por: [una cena especial / escapada / noche de peli] donde tú elijas
       </div>
       <button class="btn" id="btn-confeti">Más confeti 🎉</button>
     </section>
@@ -214,9 +214,49 @@
     // Medianoche en España peninsular (CET = +01:00)
     const HORA_MEDIANOCHE = new Date("2027-01-01T00:00:00+01:00").getTime();
 
-    // Nombres exactos de tus fotos (respetando mayúsculas/minúsculas)
-    const FOTOS = ["foto1.jpg", "foto2.jpg", "foto3.jpg"];
+    // true = orden aleatorio cada vez que se abre | false = orden de la lista
+    const MEZCLAR_FOTOS = true;
+
+    // Segundos que se muestra cada foto
+    const TIEMPO_POR_FOTO_MS = 4500;
+
+    // Tus 25 imágenes exactas (README.md excluido)
+    const FOTOS = [
+      "20260821_182522.jpg",
+      "92cd3b9e06baf9a319dc14afee9845d5.jpg",
+      "IMG-20250209-WA0006.jpg",
+      "IMG-20250214-WA0046.jpg",
+      "IMG-20250215-WA0009.jpg",
+      "IMG-20250320-WA0026.jpg",
+      "IMG-20250401-WA0013.jpg",
+      "IMG-20250405-WA0012.jpg",
+      "IMG-20250411-WA0010.jpg",
+      "IMG-20250412-WA0003.jpg",
+      "IMG-20250413-WA0050.jpg",
+      "IMG-20250413-WA0052.jpg",
+      "IMG-20250413-WA0066.jpg",
+      "IMG-20250426-WA0029.jpg",
+      "IMG-20250426-WA0030.jpg",
+      "IMG-20250524-WA0002.jpg",
+      "IMG-20250604-WA0026.jpg",
+      "IMG-20250610-WA0027.jpg",
+      "IMG-20250706-WA0005.jpg",
+      "IMG-20250720-WA0033.jpg",
+      "IMG-20251012-WA0004~2.jpg",
+      "IMG20260529220726.jpg",
+      "Picsart_25-12-11_22-45-20-358.jpg",
+      "Screenshot_2025-02-05-00-19-07-34_6012fa4d4ddec268fc5c7112cbb265e7.jpg",
+      "WA_1798326929025.jpeg"
+    ];
     // ==============================================
+
+    const listaFotos = [...FOTOS];
+    if (MEZCLAR_FOTOS) {
+      for (let i = listaFotos.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [listaFotos[i], listaFotos[j]] = [listaFotos[j], listaFotos[i]];
+      }
+    }
 
     const bgLayers = document.getElementById("bg-layers");
 
@@ -231,14 +271,12 @@
       for (let cols = 1; cols <= 4; cols++) {
         for (let rows = 1; rows <= 4; rows++) {
           const total = cols * rows;
-          if (total < 2) continue; // siempre repetir la foto al menos 2 veces
+          if (total < 2) continue;
 
           const ratioCelda = (ancho / cols) / (alto / rows);
           const desajuste = Math.max(ratioCelda / ratioFoto, ratioFoto / ratioCelda);
 
-          // Priorizar entre 2 y 8 repeticiones para que no queden miniaturas diminutas
           const penalizacionTotal = total > 8 ? (total - 8) * 0.15 : total * 0.01;
-          // En móvil vertical, evitar si se puede 1x2 para fotos cuadradas/verticales
           const penalizacionDos = (total === 2 && esVerticalPantalla && ratioFoto < 1.2) ? 0.12 : 0;
 
           const score = desajuste + penalizacionTotal + penalizacionDos;
@@ -252,7 +290,7 @@
     }
 
     function construirCuadricula(meta) {
-      if (meta.ratio === null) return;
+      if (meta.ratio === null || meta.estado !== "lista") return;
 
       const { cols, rows } = calcularCuadricula(meta.ratio);
       meta.layer.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
@@ -268,27 +306,68 @@
       }
     }
 
-    // Crear una capa por cada foto y detectar su orientación al cargarse
-    const capas = FOTOS.map((archivo, i) => {
+    const capas = listaFotos.map((archivo) => {
       const layer = document.createElement("div");
-      layer.className = "layer" + (i === 0 ? " activa" : "");
+      layer.className = "layer";
       bgLayers.appendChild(layer);
+      return { archivo, layer, ratio: null, estado: "pendiente" };
+    });
 
-      const meta = { archivo, layer, ratio: null };
+    let slideActual = -1;
+
+    function activarSlide(idx) {
+      if (slideActual !== -1) {
+        capas[slideActual].layer.classList.remove("activa");
+      }
+      slideActual = idx;
+      capas[slideActual].layer.classList.add("activa");
+    }
+
+    function cargarFoto(idx) {
+      const meta = capas[idx];
+      if (!meta || meta.estado !== "pendiente") return;
+      meta.estado = "cargando";
+
       const img = new Image();
       img.onload = () => {
         meta.ratio = (img.naturalWidth > 0 && img.naturalHeight > 0)
           ? img.naturalWidth / img.naturalHeight
           : 1;
+        meta.estado = "lista";
         construirCuadricula(meta);
+
+        if (slideActual === -1) {
+          activarSlide(idx);
+          precargarDesde(idx + 1, 2);
+        }
       };
       img.onerror = () => {
-        meta.ratio = null;
+        meta.estado = "error";
+        if (slideActual === -1) {
+          const pendiente = capas.findIndex(c => c.estado === "pendiente");
+          if (pendiente !== -1) cargarFoto(pendiente);
+        }
       };
-      img.src = archivo;
+      img.src = meta.archivo;
+    }
 
-      return meta;
-    });
+    function precargarDesde(inicio, cantidad) {
+      if (capas.length === 0) return;
+      for (let offset = 0; offset < cantidad; offset++) {
+        cargarFoto((inicio + offset) % capas.length);
+      }
+    }
+
+    function siguienteIndiceValido(desde) {
+      for (let step = 1; step <= capas.length; step++) {
+        const idx = (desde + step) % capas.length;
+        if (capas[idx].estado === "lista") return idx;
+      }
+      return -1;
+    }
+
+    // Arrancar cargando solo las 3 primeras fotos para que abra rápido
+    precargarDesde(0, 3);
 
     // Reajustar cuadrículas si cambia el tamaño de ventana o se gira el móvil
     let resizeTimer;
@@ -299,14 +378,16 @@
       }, 150);
     });
 
-    // Cambio automático entre fotos
-    let slideActual = 0;
+    // Cambio automático entre fotos ya cargadas (salta cualquiera que falle)
     if (capas.length > 1) {
       setInterval(() => {
-        capas[slideActual].layer.classList.remove("activa");
-        slideActual = (slideActual + 1) % capas.length;
-        capas[slideActual].layer.classList.add("activa");
-      }, 4500);
+        if (slideActual === -1) return;
+        const next = siguienteIndiceValido(slideActual);
+        if (next !== -1 && next !== slideActual) {
+          activarSlide(next);
+          precargarDesde(next + 1, 2);
+        }
+      }, TIEMPO_POR_FOTO_MS);
     }
 
     // Modo prueba opcional: añade ?modo=antes o ?modo=despues al final de la URL
